@@ -18,6 +18,8 @@ const text = (t, y = "text/plain") => new Response(t, { headers: { "Content-Type
 const app = {
   async fetch(req, env) {
     const u = new URL(req.url);
+    /* 대표 주소가 있으면 예전 주소로 연 화면은 그쪽으로 보낸다 */
+    if (env.MAIN && req.method === "GET" && u.hostname.endsWith(".workers.dev") && (/^\/(admin\/?|privacy)?$/.test(u.pathname) || u.pathname.endsWith(".html"))) return Response.redirect(env.MAIN + u.pathname + u.search, 301);
     if (OPEN.test(u.pathname)) { const c = cors(req, env); if (c && !req.headers.has("X-In")) { if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: c }); const q = new Request(req); q.headers.set("X-In", "1"); const a = await app.fetch(q, env), h = new Headers(a.headers); for (const k in c) h.set(k, c[k]); return new Response(a.body, { status: a.status, headers: h }); } }
     if (u.pathname === "/api/site") return json(money(env), 200, { "Cache-Control": "public, max-age=300" });
     if (u.pathname === "/ads.txt") { const a = money(env).ad; return a ? text(`google.com, ${a.slice(3)}, DIRECT, f08c47fec0942fa0\n`) : new Response("", { status: 404 }); }
