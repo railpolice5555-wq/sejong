@@ -2,7 +2,7 @@
 
 BRT를 타고 정부청사로 출근해 공무원으로 살아 보는 3D 세종 웹게임이에요. 설치와 로그인 없이 바로 열려요.
 
-**바로 하기: https://gongjikroad-sejong.sejongroad.workers.dev/**
+**바로 하기: https://sejongroad.pages.dev/**
 
 ![BRT가 정류장으로 들어오는 게임 화면](og.jpg)
 
