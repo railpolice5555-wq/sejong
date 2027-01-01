@@ -2902,6 +2902,7 @@ function renderHome(){
     <div class="linfo"><div class="top"><span class="nm">${esc(C.name)}<small>${C.age}세</small></span><button class="swap" id="hmNext">다른 사람</button></div>
      <div class="meta">${esc(C.tag)} · 첫 근무지 ${esc(C.dept)}</div><p>${esc(C.story)}</p></div></div>
    <button class="startbtn" data-go="quick"><span><b>첫 출근 하기</b><small>3분 체험 · ${esc(C.name)}의 첫 3년</small></span><span aria-hidden="true">→</span></button>
+   ${window.DESK?DESK.homeHTML():""}
    <button class="fdh" data-w="field"><b>현장에 바로 나가 보기</b><small>캐릭터를 만들지 않아도 돼요. 동네 민원, 폭우, 길 잃은 어르신을 직접 해결해요.</small></button>
    <button class="ladder" data-go="new"><span class="lt"><span><b>내 캐릭터로 처음부터</b><br><small>이름·성격·외형을 정하고 시험부터 정년까지</small></span><span aria-hidden="true">→</span></span>
     <ol aria-hidden="true"><li>수험</li><li>9급</li><li>7급</li><li>5급</li><li>과장</li><li>국장</li><li>정년</li></ol></button>
@@ -3655,6 +3656,144 @@ var UI=(()=>{
 })();
 function boot(){const had=loadSave();if(had){const G=CR.get();if(A.screen==="career"&&!G)A.screen="home";if(A.screen==="exam"&&!A.exam)A.screen="home";if(G)mapHome=G.home.id;}render();}
 
+
+/* ══ 결재함: 올라온 서류를 직접 보고 결정하는 업무 · 반기 목표 ══ */
+window.DESK=(()=>{
+const LS="gjr-desk",E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let S={n:0,ok:0,xp:0,best:0,d:{},st:0,sl:""};try{S={...S,...JSON.parse(localStorage.getItem(LS)||"{}")};}catch(e){}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}};
+const LV=[[0,"서류 초보"],[20,"서류 담당"],[60,"검토 담당"],[130,"서류 해결사"],[250,"결재 달인"]],lv=()=>{let i=0;while(i<4&&S.xp>=LV[i+1][0])i++;return i;};
+const kst=()=>new Date(Date.now()+9*36e5),today=()=>kst().toISOString().slice(0,10),yday=()=>new Date(Date.now()+9*36e5-864e5).toISOString().slice(0,10),dLab=()=>{const d=kst();return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일`;};
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
+let R=Math.random;const ri=(a,b)=>a+Math.floor(R()*(b-a+1)),one=a=>a[Math.floor(R()*a.length)],ch=p=>R()<p,mixA=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const w=n=>n.toLocaleString("ko-KR")+"원",WD="일월화수목금토",wd=(m,d)=>WD[new Date(Date.UTC(2027,m-1,d)).getUTCDay()];
+const NM=()=>one(["김","이","박","최","정","강","조","윤","임","한","오","서"])+one(["서연","지우","하윤","민서","도윤","예준","시우","지호","수빈","현우","채원","준서"]);
+/* 오늘의 지침: 하루 중간에 새로 내려온다 */
+const DIR={
+ cap:{t:"예산 마감이에요. 합계가 <b>100만 원을 넘으면</b> 돌려보내요.",k:["buy"]},
+ f3:{t:"<b>3층 회의실</b>은 공사 중이에요. 3층 행사는 돌려보내요.",k:["hall"]},
+ jcw:{t:"<b>조치원읍</b> 민원은 읍사무소가 맡아요. 다른 부서로 넘겨요.",k:["civil"]},
+ taxi:{t:"<b>택시비</b>는 출장비로 안 돼요. 택시 영수증이 있으면 돌려보내요.",k:["trip"]},
+ late:{t:"이번 달은 <b>금요일 초과근무가 없어요.</b> 금요일 신청은 돌려보내요.",k:["ot"]}};
+/* 서류: rows [이름, 값], bad 틀린 칸, act ok|no|mv */
+const DOC={
+ trip(D){const m=ri(1,12),a=ri(2,22),n=ri(0,2),tx=D.taxi&&ch(.45),A=ri(40,190)*100,B=ri(30,160)*100,v=tx?1:ch(.5)?ri(2,3):0,t0=one(["기차","시외버스"]);
+  let d1=a,d2=a+n,sum=A+B,bad=-1,why="";const rc=`${t0} ${w(A)} · ${tx?"택시":one(["시내버스","고속버스","지하철"])} ${w(B)}`;
+  if(tx){bad=3;why="오늘 지침에서 택시비는 안 된다고 했어요.";}else if(v===2){bad=4;sum+=one([1000,2000,-1000,9000,10000,-9000]);why=`영수증을 더하면 ${w(A+B)}인데 신청 금액이 달라요.`;}else if(v===3){d2=a-ri(1,2);bad=1;why="돌아온 날이 떠난 날보다 빨라요.";}
+  return {t:"출장비 정산",rule:["신청 금액은 영수증을 더한 금액과 같아야 해요.","돌아온 날이 떠난 날보다 빠르면 안 돼요."],rows:[["신청한 사람",NM()],["출장 기간",`${m}월 ${d1}일 ~ ${m}월 ${d2}일`],["다녀온 곳",one(["서울 회의","대전 현장 점검","부산 설명회","청주 협의","전주 교육"])],["영수증",rc],["신청 금액",w(sum)]],bad,why,ef:["trip",sum,Math.abs(sum-A-B)]};},
+ buy(D){const n=ri(3,24),u=ri(4,58)*500,cap=D.cap,ov=cap&&ch(.35),v=ov?1:ch(.5)?ri(2,3):0;let q=n,p=u;if(ov){q=ri(21,40);p=ri(52,90)*1000;}else if(cap)while(q*p>1e6)p=Math.max(500,p-5000);
+  let s=q*p,b=s+ri(3,60)*10000,bad=-1,why="";if(ov){bad=3;why="오늘 지침에서 100만 원이 넘으면 돌려보내라고 했어요.";}else if(v===2){bad=3;const f=one([.9,1.1,10]);s=Math.round(s*f/500)*500;if(s===q*p)s+=500;if(cap&&s>1e6)s=q*p-500;why=`${q}개 × ${w(p)}은 ${w(q*p)}이에요.`;b=Math.max(b,s+50000);}else if(v===3){b=Math.max(1000,s-ri(1,9)*1000);bad=4;why="합계가 남은 예산보다 많아요.";}
+  return {t:"물건 사기 신청",rule:["합계는 개수 × 한 개 값이에요.","합계가 남은 예산보다 많으면 안 돼요."],rows:[["살 물건",one(["복사 용지","안내 책자","방한 장갑","우산꽂이","회의용 의자","현장 조끼","손 소독제"])],["개수",q+"개"],["한 개 값",w(p)],["합계",w(s)],["남은 예산",w(b)]],bad,why,ef:["buy",s,0]};},
+ civil(D){const T=[["도로과",["도로에 구멍이 났어요","가로등이 꺼졌어요","횡단보도 선이 지워졌어요"]],["환경과",["쓰레기가 쌓여 있어요","밤마다 공사 소리가 커요","하수구에서 냄새가 나요"]],["공원과",["공원 벤치가 부서졌어요","나뭇가지가 인도를 막아요","놀이터 그네 줄이 낡았어요"]]];const me=one(T),j=D.jcw&&ch(.4);let g=me[0],act="ok",why="",loc=j?"조치원읍":one(["보람동","나성동","아름동","도담동","새롬동","고운동","반곡동","소담동"]);
+  if(j){act="mv";why="오늘 지침에서 조치원읍 민원은 읍사무소로 넘기라고 했어요.";}else if(ch(.5)){g=one(T.filter(x=>x!==me))[0];act="mv";why=`이 일은 ${me[0]}가 맡아요.`;}
+  return {t:"시민이 보낸 민원",rule:["<b>도로과</b> 도로, 가로등, 횡단보도","<b>환경과</b> 쓰레기, 소음, 냄새","<b>공원과</b> 공원, 나무, 놀이터"],rows:[["내용",one(me[1])],["장소",loc],["보낸 사람",NM()[0]+"○○ 님"],["받은 부서",g]],bad:-1,act,why,ef:["civil",0,0]};},
+ ot(D){const fri=D.late&&ch(.35),v=fri?1:ch(.5)?ri(2,3):0,h0=18;let L=ri(1,4),say,bad=-1,why="";let m=ri(1,12),d=ri(1,27);while((wd(m,d)==="금")!==fri||"토일".includes(wd(m,d))){d=ri(1,27);m=ri(1,12);if(!D.late&&wd(m,d)==="금")break;}
+  if(v===3){L=ri(5,6);bad=2;why="하루에 4시간까지만 돼요.";}say=L;if(v===2){say=L+(L>1&&ch(.5)?-1:1);bad=3;why=`${h0}시부터 ${h0+L}시까지는 ${L}시간이에요.`;}if(fri){bad=1;why="오늘 지침에서 금요일 초과근무는 안 된다고 했어요.";}
+  return {t:"초과근무 신청",rule:["신청 시간은 실제 시간과 같아야 해요.","하루에 4시간까지만 돼요."],rows:[["신청한 사람",NM()],["날짜",`${m}월 ${d}일 (${wd(m,d)})`],["일한 시간",`${h0}:00 ~ ${h0+L}:00`],["신청 시간",say+"시간"],["이유",one(["국회 자료 준비","행사 준비","민원 처리","연말 정리"])]],bad,why,ef:["ot",0,0]};},
+ sub(){const v=ch(.52)?ri(1,3):0,m=ri(2,11),e=ri(12,26);let d=e-ri(1,9),n=ri(10,40),f=["신청서","사업 계획서","통장 사본"],bad=-1,why="";if(v===1){d=e+ri(1,2);bad=1;why="마감일이 지난 뒤에 냈어요.";}if(v===2){n=ri(5,9);bad=3;why="회원이 10명보다 적어요.";}if(v===3){f.splice(ri(0,2),1);bad=4;why="서류 세 가지 가운데 하나가 빠졌어요.";}
+  return {t:"마을 모임 지원금",rule:["마감일까지 낸 것만 받아요.","회원이 10명 이상이어야 해요.","신청서, 사업 계획서, 통장 사본이 모두 있어야 해요."],rows:[["모임 이름",one(["금강 걷기 모임","한글 서예 모임","마을 밥상 모임","자전거 고쳐 타기","어린이 책 읽어 주기","텃밭 나눔 모임"])],["낸 날",`${m}월 ${d}일`],["마감일",`${m}월 ${e}일`],["회원",n+"명"],["낸 서류",f.join(", ")]],bad,why,ef:["sub",0,0]};},
+ hall(D){const f3=D.f3&&ch(.38),P=f3?[["3층 회의실",40]]:[["1층 강당",200],["2층 회의실",30],["5층 회의실",20],["시민 쉼터",60]],[pl,c]=one(P),v=f3?1:ch(.5)?ri(2,3):0,s=ri(10,15);let n=Math.max(5,Math.round(c*(.4+R()*.55))),pe=s-ri(0,2),bad=-1,why="";if(f3){bad=1;why="오늘 지침에서 3층은 공사 중이라고 했어요.";}if(v===2){n=c+ri(1,Math.max(3,c>>2));bad=2;why=`이 장소에는 ${c}명까지만 들어가요.`;}if(v===3){pe=s+1;bad=3;why="앞 행사가 끝나기 전에 시작해요.";}
+  return {t:"행사 장소 신청",rule:["사람 수가 들어갈 수 있는 수보다 많으면 안 돼요.","앞 행사가 끝난 뒤에 시작해야 해요."],rows:[["행사",one(["시민 설명회","직원 교육","마을 간담회","안전 훈련 안내","새내기 환영회"])],["장소",`${pl} (${c}명까지)`],["오는 사람",n+"명"],["시작 시간",s+":00"],["앞 행사 끝",pe+":00"]],bad,why,ef:["hall",0,0]};},
+ open(){const v=ch(.5)?ri(1,2):0,n=NM();const a=v===1?`${n} · 010-****-****`:`${n[0]}○○ · 010-****-****`,b=v===2?`${NM()[0]}○○ · 010-0000-${ri(1000,9999)}`:`${NM()[0]}○○ · 010-****-****`;
+  return {t:"밖에 공개할 자료",rule:["이름은 성만 남기고 가려요.","전화번호 가운데와 끝 숫자를 가려요."],rows:[["자료",one(["주민 회의 참석자 명단","민원 처리 결과표","행사 신청 현황"])],["첫째 줄",a],["둘째 줄",b],["공개할 곳","누리집"]],bad:v===1?1:v===2?2:-1,why:v===1?"이름이 그대로 보여요.":v===2?"전화번호가 그대로 보여요.":"",ef:["open",0,0]};},
+ press(){const v=ch(.5)?ri(1,2):0,m=ri(3,11),d=ri(3,25),k=ri(12,96)*10,y=v===2?k+one([10,-10,100,90]):k;let wx=wd(m,d);if(v===1)wx=WD[(WD.indexOf(wx)+ri(1,5))%7];
+  return {t:"보도자료 초안",rule:[`${m}월 ${d}일은 <b>${wd(m,d)}요일</b>이에요.`,"글 속 숫자와 표 숫자가 같아야 해요."],rows:[["제목",one(["걷기 축제 열려요","도서관 밤 9시까지 열어요","새 자전거길이 생겨요","나무 나눠 주기 행사"])],["날짜",`${m}월 ${d}일 (${wx})`],["글 속 숫자",`시민 ${k}명 참여 예정`],["표 숫자",`${y}명`]],bad:v===1?1:v===2?3:-1,why:v===1?`${m}월 ${d}일은 ${wd(m,d)}요일이에요.`:v===2?"글에는 "+k+"명인데 표에는 "+y+"명이에요.":"",ef:["press",0,0]};}};
+const POOL=[["trip","buy","civil","ot"],["sub","hall"],["open","press"]];
+/* 중간에 끼어드는 일 */
+const CUT=[
+ {w:"국장님 전화",x:"지금 하던 거 놓고 통계표부터 가져와 줄래요?",c:[["언제까지 필요하신지 여쭤본다",{r:2},"점심 뒤에 줘도 된대요. 하던 일을 마저 할 수 있어요."],["하던 일을 바로 멈춘다",{s:14},"통계표를 먼저 만드느라 시간이 갔어요."],["바쁘다고 끊는다",{r:-4},"전화기 너머가 조용해졌어요."]]},
+ {w:"옛 동창의 문자",x:"우리 가게 서류, 네가 먼저 좀 처리해 주면 안 될까?",c:[["순서대로 한다고 답한다",{r:3},"조금 서운해했지만 알겠대요. 떳떳해요."],["이번만 먼저 해 준다",{x:1},"나중에 확인하는 사람이 순서가 바뀐 걸 찾아냈어요. 감사 지적이에요."],["못 본 척한다",{},"답을 안 했어요. 또 연락이 올 것 같아요."]]},
+ {w:"창구에 온 어르신",x:"글씨가 작아서 뭘 써야 하는지 모르겠어요.",c:[["옆에서 같이 읽어 드린다",{s:9,r:4},"어르신이 고맙다며 손을 꼭 잡으셨어요."],["큰 글씨 안내문을 드린다",{s:3,r:2},"안내문을 보고 혼자 쓰셨어요."],["뒤에 줄이 길다고 말한다",{r:-4},"어르신이 그냥 돌아가셨어요."]]},
+ {w:"기자의 전화",x:"내일 발표할 숫자, 저한테만 먼저 알려 주세요.",c:[["대변인실로 연결한다",{r:2},"공식 창구로 안내했어요."],["살짝 알려 준다",{x:1},"기사가 먼저 나갔어요. 감사 지적이에요."],["아무 말 없이 끊는다",{r:-2},"기사에 '답을 피했다'고 나왔어요."]]},
+ {w:"새내기 후배",x:"선배, 저 이 서류 어디가 틀렸는지 모르겠어요.",c:[["같이 한 줄씩 본다",{s:8,r:3,k:1},"설명하다 보니 나도 다시 배웠어요."],["기준을 먼저 읽어 보라고 한다",{s:2,r:1},"후배가 스스로 찾아냈어요."],["내가 그냥 고쳐 준다",{s:5},"빨리 끝났지만 후배는 또 물어볼 거예요."]]},
+ {w:"갑자기 멈춘 컴퓨터",x:"저장하지 않은 문서가 열려 있어요.",c:[["전산실에 묻고 기다린다",{s:7},"문서를 살렸어요."],["껐다 켠다",{s:3,r:-1},"조금 전 메모가 사라졌어요."]]}];
+const N=12,T0=180;let g=null,tk=0,el=null;
+const css=document.createElement("style");css.textContent=`
+#dk{position:fixed;inset:0;z-index:30;background:#dfe5ea;color:var(--ink);overflow:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+#dk .tp{display:flex;align-items:center;gap:14px;padding:calc(10px + var(--sat)) 18px 10px;background:#16233a;color:#fff;position:sticky;top:0;z-index:2}#dk .tp b{font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums}#dk .tp .tb{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2);overflow:hidden}#dk .tp .tb i{display:block;height:100%;background:#fff;width:100%}#dk .tp.hot .tb i{background:#ff8b7d}#dk .tp span{font-size:.92rem;white-space:nowrap}#dk .tp button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;min-height:44px;padding:0 14px;font-weight:650}
+#dk .wr{width:min(980px,100%);margin:0 auto;padding:18px 18px calc(22px + var(--sab));display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start;align-content:start;flex:1}
+#dk .dkr{display:flex;flex-direction:column;gap:12px}#dk .dkr section{background:#fff;border-radius:12px;padding:14px 16px}#dk .dkr h3{font-size:.95rem;margin-bottom:6px}#dk .dkr ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:.96rem;line-height:1.5}#dk .dkr .dr{background:#fff3c4}#dk .dkr .dr.new{outline:3px solid #e0a100}
+#dk .pp{background:#fff;border-radius:4px;box-shadow:0 10px 30px rgba(20,35,58,.18);padding:22px 24px 20px;position:relative}#dk .pp h2{font-size:1.5rem;padding-bottom:12px;border-bottom:3px solid var(--ink);margin-bottom:6px}#dk .pp .q{font-size:.92rem;color:var(--muted);margin:0 0 4px}
+#dk .rw{display:grid;grid-template-columns:118px 1fr;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:0 8px;min-height:52px;align-items:center;font-size:1.06rem}#dk .rw span:first-child{color:var(--muted);font-size:.94rem}#dk .rw span:last-child{font-weight:650;font-variant-numeric:tabular-nums}#dk .rw:hover{background:#f3f6f9}#dk .rw[aria-pressed=true]{background:#fde8e6;box-shadow:inset 0 0 0 2px var(--bad)}#dk .rw.was{background:#fde8e6}
+#dk .ac{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}#dk .ac button{min-height:60px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:750;font-size:1.05rem;line-height:1.25}#dk .ac small{display:block;font-weight:500;font-size:.8rem;color:var(--muted)}#dk .ac .y{background:var(--blue);border-color:var(--blue);color:#fff}#dk .ac .y small{color:#fff;opacity:.88}#dk .ac .n{border-color:var(--bad);color:var(--bad)}#dk .ac button:disabled{opacity:.4}
+#dk .sp{position:absolute;right:22px;top:16px;border:4px solid;border-radius:10px;padding:6px 14px;font-weight:850;font-size:1.25rem;transform:rotate(-9deg);background:rgba(255,255,255,.86);animation:dks .18s ease-out}@keyframes dks{from{transform:rotate(-9deg) scale(1.9);opacity:0}}
+#dk .wy{margin-top:14px;padding:13px 15px;border-radius:10px;font-size:1rem}#dk .wy.o{background:#e5f4ec}#dk .wy.x{background:#fde8e6}#dk .wy button{margin-top:10px;width:100%}
+#dk .bx{background:#fff;border-radius:16px;padding:26px;width:min(560px,100%);margin:0 auto;display:flex;flex-direction:column;gap:12px}#dk .bx h2{font-size:1.6rem}#dk .bx .big{font-size:3.4rem;font-weight:850;line-height:1;letter-spacing:-.03em}#dk .sq{display:flex;gap:5px;flex-wrap:wrap}#dk .sq i{width:26px;height:26px;border-radius:6px;background:#1f8a58}#dk .sq i.x{background:#d8473f}#dk .sq i.e{background:#c9d1d9}
+#dk .one{grid-column:1/-1}#dk .ct{height:6px;border-radius:3px;background:var(--line);overflow:hidden}#dk .ct i{display:block;height:100%;background:var(--bad)}
+.dkh{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid #16233a;background:#16233a;color:#fff;border-radius:14px;padding:15px 18px;min-height:64px}.dkh b{font-size:1.1rem;display:block}.dkh small{opacity:.88;line-height:1.45;display:block}.dkh.dn{background:#fff;color:var(--ink)}
+.glc{display:grid;gap:8px}.glc button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;min-height:52px;padding:9px 14px;align-items:center}.glc button small{color:var(--muted)}
+@media (max-width:760px){#dk .wr{grid-template-columns:1fr;gap:12px;padding:12px 12px calc(14px + var(--sab))}#dk .dkr{gap:8px}#dk .dkr section{padding:10px 14px}#dk .dkr ul{font-size:.92rem;gap:2px}#dk .pp{padding:14px 14px 14px}#dk .pp h2{font-size:1.25rem;padding-bottom:8px}#dk .rw{grid-template-columns:86px 1fr;min-height:46px;font-size:1rem;padding:0 6px}#dk .ac{position:sticky;bottom:0;background:#fff;padding:8px 0 4px;margin-top:8px;gap:7px}#dk .ac button{min-height:56px;font-size:.98rem}#dk .tp{gap:10px;padding-left:12px;padding-right:12px}#dk .sp{right:12px;top:8px;font-size:1.05rem}}`;
+document.head.append(css);
+function open(mode){const L=lv();R=rng(mode==="day"?hash("desk"+today()):(Math.random()*4e9)>>>0);
+  const ty=mode==="day"?POOL.flat():POOL.slice(0,Math.min(3,L+1)).flat();let seq=[];while(seq.length<N)seq=seq.concat(mixA(ty));seq=seq.slice(0,N);
+  const dk=mixA(Object.keys(DIR).filter(k=>DIR[k].k.some(x=>ty.includes(x)))).slice(0,2),at=[3,7],ds=[];
+  dk.forEach((k,i)=>{/* 지침이 나온 뒤에는 관련 서류가 꼭 나오게 */const q=DIR[k].k[0];if(!seq.slice(at[i],at[i]+4).includes(q))seq[at[i]+1]=q;});
+  for(let i=0;i<N;i++){const D={};dk.forEach((k,j)=>{if(i>=at[j])D[k]=1;});let d=DOC[seq[i]](D);/* 지침 전에는 헷갈리지 않게 */let c=0;while(c++<12&&!D.jcw&&d.rows[1][1]==="조치원읍")d=DOC[seq[i]](D);d.act=d.act||(d.bad>=0?"no":"ok");d.D=Object.keys(D);ds.push(d);}
+  g={mode,ds,i:0,t:T0,log:[],st:0,r:0,k:0,cu:mixA(CUT).slice(0,2),ca:[5,9],ph:"intro",pk:-1,combo:0,mx:0,ef:{}};
+  if(!el){el=document.createElement("div");el.id="dk";el.setAttribute("role","dialog");el.setAttribute("aria-label","결재함");document.body.append(el);el.addEventListener("click",click);}el.hidden=false;draw();clearInterval(tk);let p=performance.now();
+  tk=setInterval(()=>{const n=performance.now(),dt=Math.min(.5,(n-p)/1000);p=n;if(!g||document.hidden)return;if(g.ph==="cut"){g.ct-=dt;const b=el.querySelector(".ct i");if(b)b.style.width=Math.max(0,g.ct/12*100)+"%";if(g.ct<=0)cutPick(-1);return;}if(g.ph!=="doc")return;g.t-=dt;head();if(g.t<=0){g.t=0;end();}},100);}
+function close(){clearInterval(tk);g=null;if(el){el.hidden=true;el.innerHTML="";}if(typeof render==="function")render();}
+const clock=()=>{const m=540+Math.round((1-g.t/T0)*540);return `${String(m/60|0).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;};
+function head(){const h=el.querySelector(".tp");if(!h)return;h.querySelector("b").textContent=clock();h.querySelector(".tb i").style.width=g.t/T0*100+"%";h.classList.toggle("hot",g.t<30);}
+const top=()=>`<div class="tp"><b>${clock()}</b><div class="tb" aria-hidden="true"><i style="width:${g.t/T0*100}%"></i></div><span>${Math.min(N,g.i+1)}/${N}${g.combo>1?` · ${g.combo}연속`:""}</span><button data-dq="x">그만하기</button></div>`;
+function draw(){const d=g.ds[g.i];
+  if(g.ph==="intro"){el.innerHTML=`<div class="wr"><div class="bx one"><p class="muted">${g.mode==="day"?`${dLab()} · 모두가 같은 서류를 풀어요`:"내 책상에 올라온 서류"}</p><h2>${g.mode==="day"?"오늘의 결재함":"결재함"}</h2><p>서류 ${N}장을 3분 안에 처리하세요. 기준에 맞는지 보고 셋 중 하나를 고르면 돼요.</p>
+    <div class="slip"><div><span><b>승인</b></span><span>모두 맞으면</span></div><div><span><b>돌려보내기</b></span><span>틀린 칸을 누른 다음</span></div><div><span><b>다른 부서로</b></span><span>우리 일이 아니면</span></div></div>
+    <p class="small muted">중간에 새 지침이 내려오고 전화도 와요. 기준은 게임에서 정한 거라 실제 규정과 달라요.</p><button class="primary" data-dq="go">일 시작하기</button><button class="ghost" data-dq="x">나중에 하기</button></div></div>`;return;}
+  if(g.ph==="cut"){const c=g.cu[g.cn];el.innerHTML=top()+`<div class="wr"><div class="bx one"><p class="muted">일하는 중에</p><h2>${c.w}</h2><p style="font-size:1.12rem">${c.w==="갑자기 멈춘 컴퓨터"?c.x:`“${c.x}”`}</p><div class="ct"><i style="width:${g.ct/12*100}%"></i></div><div class="choices">${c.c.map((q,i)=>`<button class="choice" data-dc="${i}"><strong>${q[0]}</strong></button>`).join("")}</div></div></div>`;return;}
+  if(g.ph==="cutr"){el.innerHTML=top()+`<div class="wr"><div class="bx one"><h2>${g.cr[0]}</h2><p style="font-size:1.08rem">${g.cr[1]}</p>${g.cr[2]?`<div class="chips">${g.cr[2]}</div>`:""}<button class="primary" data-dq="on">서류로 돌아가기</button></div></div>`;return;}
+  if(g.ph==="end"){el.innerHTML=endHTML();return;}
+  const dr=d.D.map(k=>DIR[k].t),nw=d.D.length>(g.i?g.ds[g.i-1].D.length:0),L=g.ph==="res"?g.last:null;
+  el.innerHTML=top()+`<div class="wr"><div class="dkr">${dr.length?`<section class="dr ${nw?"new":""}"><h3>오늘의 지침${nw?" · 방금 내려왔어요":""}</h3><ul>${dr.map(x=>`<li>${x}</li>`).join("")}</ul></section>`:""}<section><h3>이 서류의 기준</h3><ul>${d.rule.map(x=>`<li>${x}</li>`).join("")}</ul></section></div>
+   <div class="pp"><p class="q">${L?"":"틀린 칸이 있으면 눌러 표시하세요"}&nbsp;</p><h2>${d.t}</h2>${L?`<div class="sp" style="color:${L.ok?"#0c7a4d":"#c22f2a"}">${L.ok?"맞았어요":"감사 지적"}</div>`:""}
+    ${d.rows.map(([a,b],i)=>`<button class="rw ${L&&d.bad===i?"was":""}" data-dr="${i}" aria-pressed="${g.pk===i}" ${L?"disabled":""}><span>${a}</span><span>${E(b)}</span></button>`).join("")}
+    ${L?`<div class="wy ${L.ok?"o":"x"}"><b>${L.h}</b>${L.w?`<br>${L.w}`:""}<button class="primary" data-dq="nx">다음 서류</button></div>`:`<div class="ac"><button class="y" data-da="ok">승인<small>모두 맞아요</small></button><button class="n" data-da="no" ${g.pk<0?"disabled":""}>돌려보내기<small>${g.pk<0?"틀린 칸을 먼저 눌러요":E(d.rows[g.pk][0])+" 칸"}</small></button><button data-da="mv">다른 부서로<small>우리 일이 아니에요</small></button></div>`}</div></div>`;
+  if(L){const b=el.querySelector("[data-dq=nx]");b&&b.focus({preventScroll:true});if(innerWidth<760)b&&b.scrollIntoView({block:"nearest"});}}
+const AN={ok:"승인",no:"돌려보내기",mv:"다른 부서로 넘기기"};
+function act(a){const d=g.ds[g.i],ok=a===d.act&&(a!=="no"||g.pk===d.bad);let h,wy=d.why;
+  if(ok){h=a==="ok"?"맞는 서류였어요.":"잘 찾았어요.";g.combo++;g.mx=Math.max(g.mx,g.combo);}else{g.combo=0;g.st++;h=d.act==="ok"?"틀린 데가 없는 서류였어요. 승인하면 됐어요.":a===d.act?`'${d.rows[d.bad][0]}' 칸이 틀렸어요.`:`답은 '${AN[d.act]}'예요.`;}
+  const k=d.ef[0];if(a==="ok"&&ok)g.ef[k]=(g.ef[k]||0)+1;if(a==="mv"&&ok)g.ef.mv=(g.ef.mv||0)+1;if(a==="ok"&&!ok){if(d.ef[1])g.ef.lost=(g.ef.lost||0)+(d.ef[2]||d.ef[1]);else g.ef.redo=(g.ef.redo||0)+1;}if(a!=="ok"&&d.act==="ok")g.ef.wait=(g.ef.wait||0)+1;
+  g.log.push(ok?1:0);g.last={ok,h,w:wy};g.ph="res";draw();}
+function next(){g.i++;g.pk=-1;if(g.i>=N){end();return;}const c=g.ca.indexOf(g.i);if(c>=0){g.cn=c;g.ct=12;g.ph="cut";}else g.ph="doc";draw();el.scrollTop=0;}
+function cutPick(i){const c=g.cu[g.cn];if(i<0){g.r-=2;g.cr=["답을 못 했어요","망설이는 사이에 지나갔어요.",`<span class="dn">신뢰 −2</span>`];g.ph="cutr";draw();return;}const [t,e,x]=c.c[i];if(e.s)g.t=Math.max(1,g.t-e.s);if(e.r)g.r+=e.r;if(e.k)g.k+=e.k;if(e.x)g.st++,g.bx=(g.bx||0)+1;
+  g.cr=[t,x,[e.r?`<span class="${e.r>0?"up":"dn"}">신뢰 ${e.r>0?"+":"−"}${Math.abs(e.r)}</span>`:"",e.s?`<span class="dn">시간 −${e.s*3}분</span>`:"",e.x?`<span class="dn">감사 지적 1</span>`:""].join("")];g.ph="cutr";draw();}
+function end(){while(g.log.length<N)g.log.push(-1);const ok=g.log.filter(x=>x===1).length,v=ok-(g.bx||0);g.ok=ok;g.gr=v>=12?"S":v>=10?"A":v>=7?"B":"C";const left=Math.round(g.t);g.sc=Math.max(0,ok*100+left*2+g.mx*10-(g.bx||0)*80);
+  const l0=lv();S.n+=g.log.filter(x=>x>=0).length;S.ok+=ok;S.xp+=ok;g.nb=g.sc>S.best;S.best=Math.max(S.best,g.sc);g.up=lv()>l0?LV[lv()][1]:"";
+  if(g.mode==="day"&&!S.d[today()]){S.d={[today()]:{g:g.gr,ok,log:g.log,sc:g.sc}};S.st=S.sl===yday()?S.st+1:1;S.sl=today();g.first=1;}keep();
+  if(g.mode==="job"&&typeof CR!=="undefined"){const G=CR.get();if(G&&G.dkT!==G.turn){const e={S:{p:3,k:2},A:{p:2,k:1},B:{p:1,k:1},C:{p:-1,k:0,h:-2}}[g.gr];e.r=Math.max(-4,Math.min(1,g.r));e.k=(e.k||0)+Math.min(1,g.k);for(const q of["p","k","h","r"])if(e[q])G[q]=clamp(G[q]+e[q]);G.h=Math.min(G.h,CR.hCap());G.dkT=G.turn;G.dkG=g.gr;g.e=e;G.log.push(`${half(G.year)} · 결재함 ${g.gr}등급 (${ok}/${N})`);save();}}
+  g.ph="end";draw();el.scrollTop=0;}
+function changes(){const f=g.ef,o=[];if(f.civil)o.push(`민원 ${f.civil}건을 고치러 나갔어요.`);if(f.sub)o.push(`마을 모임 ${f.sub}곳이 지원금을 받았어요.`);if(f.trip)o.push(`출장비 ${f.trip}건을 정산했어요.`);if(f.buy)o.push(`필요한 물건 ${f.buy}가지를 샀어요.`);if(f.hall)o.push(`행사 ${f.hall}개가 자리를 잡았어요.`);if(f.press)o.push(`보도자료 ${f.press}건이 나갔어요.`);if(f.open)o.push(`자료 ${f.open}건을 안전하게 공개했어요.`);if(f.mv)o.push(`민원 ${f.mv}건이 맞는 부서를 찾아갔어요.`);
+  const b=[];if(f.lost)b.push(`잘못 나간 돈 ${w(f.lost)}을 다시 받아야 해요.`);if(f.redo)b.push(`잘못 나간 서류 ${f.redo}건을 다시 처리해야 해요.`);if(f.wait)b.push(`멀쩡한 서류 ${f.wait}건이 하루 더 기다려요.`);return [o.slice(0,4),b];}
+const SQ=l=>l.map(x=>x===1?"🟩":x===0?"🟥":"⬜").join("");
+const shareT=(gr,ok,l)=>`공직로드 세종 · ${dLab()} 결재함\n${gr}등급 ${ok}/${N}${S.st>1?` · ${S.st}일 연속`:""}\n${SQ(l)}\n${location.origin.startsWith("http")?location.origin+location.pathname.replace(/index\.html$/,""):"https://sejongroad.pages.dev"}`;
+function endHTML(){const [o,b]=changes(),L=lv(),nx=LV[L+1],q={p:"성과",k:"역량",h:"체력",r:"신뢰"};
+  return `<div class="wr"><div class="bx one"><p class="muted">${g.mode==="day"?`${dLab()} 오늘의 결재함`:"퇴근 시간이에요"}</p><div style="display:flex;align-items:center;gap:18px"><span class="big" style="color:${g.gr==="C"?"var(--bad)":"var(--blue)"}">${g.gr}</span><div><h2>${N}장 가운데 ${g.ok}장을 맞혔어요</h2><p class="muted">${g.sc}점${g.nb?" · 내 최고 기록":""}${g.up?` · '${g.up}' 단계가 됐어요`:""}</p></div></div>
+   <div class="sq" aria-hidden="true">${g.log.map(x=>`<i class="${x===1?"":x===0?"x":"e"}"></i>`).join("")}</div>
+   ${g.e?`<div class="chips">${Object.entries(g.e).filter(([,v])=>v).map(([k,v])=>`<span class="${v>0?"up":"dn"}">${q[k]} ${v>0?"+":"−"}${Math.abs(v)}</span>`).join("")}</div>`:""}
+   ${o.length||b.length?`<div class="fact"><div class="eyebrow">내가 처리한 서류로 생긴 일</div>${o.map(x=>`<p>${x}</p>`).join("")}${b.map(x=>`<p style="color:var(--bad)">${x}</p>`).join("")}</div>`:""}
+   <p class="small muted">${LV[L][1]} · 지금까지 맞힌 서류 ${S.ok}장${nx?` · '${nx[1]}'까지 ${nx[0]-S.xp}장`:""}${L<2?" · 단계가 오르면 새 서류가 나와요":""}</p>
+   ${g.mode==="day"?`<button class="primary" data-dq="sh">결과 공유하기</button>`:g.mode==="job"?`<button class="primary" data-dq="x">하던 일로 돌아가기</button>`:""}<div class="row" style="gap:8px">${g.mode==="job"?"":`<button class="ghost" data-dq="again">연습으로 한 판 더</button><button class="ghost" data-dq="x">닫기</button>`}</div></div></div>`;}
+async function share(t,b){try{if(navigator.share&&matchMedia("(pointer:coarse)").matches){await navigator.share({text:t});return;}}catch(e){if(e&&e.name==="AbortError")return;}try{await navigator.clipboard.writeText(t);b.textContent="복사했어요. 붙여 넣으면 돼요";}catch(e){b.textContent="복사하지 못했어요";}}
+function click(e){const b=e.target.closest("button");if(!b||!g)return;const D=b.dataset;if(D.dr!==undefined&&g.ph==="doc"){const y=el.scrollTop;g.pk=g.pk===+D.dr?-1:+D.dr;draw();el.scrollTop=y;return;}if(D.da&&g.ph==="doc"){act(D.da);return;}if(D.dc!==undefined&&g.ph==="cut"){cutPick(+D.dc);return;}
+  const q=D.dq;if(q==="go"){g.ph="doc";draw();}else if(q==="nx"&&g.ph==="res")next();else if(q==="on"){if(g.t<=1)end();else{g.ph="doc";draw();}}else if(q==="again")open("free");else if(q==="sh"){const r=S.d[today()];share(shareT(r?r.g:g.gr,r?r.ok:g.ok,r?r.log:g.log),b);}else if(q==="x"){if(["doc","res","cut","cutr"].includes(g.ph)&&!b.dataset.sure){b.dataset.sure=1;b.textContent="정말 그만할까요?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="그만하기";}},2500);return;}close();}}
+addEventListener("keydown",e=>{if(!g||!el||el.hidden)return;e.stopPropagation();if(g.ph==="doc"){const k={1:"ok",2:"no",3:"mv"}[e.key];if(k&&!(k==="no"&&g.pk<0)){e.preventDefault();act(k);}}},true);
+/* 첫 화면 단추 */
+const homeHTML=()=>{const r=S.d[today()],live=S.sl===today()||S.sl===yday();return r?`<button class="dkh dn" data-desk="free"><span><b>오늘의 결재함 ${r.g}등급 · ${r.ok}/${N}</b><small>${S.st>1?S.st+"일 연속이에요. ":""}내일 새 서류가 올라와요. 지금은 연습으로 더 풀 수 있어요.</small></span><span aria-hidden="true">→</span></button>`:`<button class="dkh" data-desk="day"><span><b>오늘의 결재함</b><small>3분 · 서류에서 틀린 칸을 찾아요. 오늘은 모두 같은 서류예요.${live&&S.st>0?` ${S.st}일 연속 중`:""}</small></span><span aria-hidden="true">→</span></button>`;};
+/* 경력 속 카드 */
+const jobHTML=G=>G.dkT===G.turn?"":`<div class="card fdc"><span class="eyebrow">책상에 서류가 쌓였어요</span><h3>결재함 열기</h3><p>${CR.rankName?E(CR.rankName()):""} 책상에 서류 ${N}장이 올라왔어요. 틀린 칸을 찾아 처리하세요.</p><p class="small muted">3분쯤 걸려요. 잘하면 성과와 역량이 올라요. 반기에 한 번 할 수 있어요.</p><button class="primary" data-desk="job">직접 처리하기</button></div>`;
+/* 반기 목표 */
+const GOAL={ds:["결재함 A등급 받기","서류를 꼼꼼히",G=>G.dkT===G.turn&&/[SA]/.test(G.dkG)],fd:["현장 업무 하나 해결하기","직접 나가서",G=>G.fdT===G.turn],he:["체력 지키기","시작할 때보다 떨어지지 않게",G=>G.h>=G.gl.b[2]],tr:["신뢰 4 올리기","사람을 먼저",G=>G.r>=Math.min(100,G.gl.b[3]+4)],sk:["역량 4 올리기","배우는 반기",G=>G.k>=Math.min(100,G.gl.b[1]+4)]};
+function goalPick(G){const a=Object.keys(GOAL).filter(k=>k!=="fd"||window.PLAY),s=(G.turn*7+Math.floor(G.age))%a.length;return [0,1,2].map(i=>a[(s+i*(a.length>3?2:1))%a.length]).filter((x,i,l)=>l.indexOf(x)===i);}
+function goalHTML(G){if(G.gl&&G.gl.t===G.turn)return G.gl.k?`<div class="card" style="padding:12px 16px"><p class="small"><b>이번 반기 목표</b> · ${GOAL[G.gl.k][0]}${GOAL[G.gl.k][2](G)&&!["he"].includes(G.gl.k)?" · <b style='color:var(--good)'>달성</b>":""}</p></div>`:"";if(G.phase!=="ev"||G.qi!==0)return "";
+  return `<div class="card"><span class="eyebrow">이번 반기 목표 고르기</span><div class="glc">${goalPick(G).map(k=>`<button data-goal="${k}"><span><b>${GOAL[k][0]}</b></span><small>${GOAL[k][1]}</small></button>`).join("")}</div><p class="small muted">이루면 성과 +2, 신뢰 +1을 받고, 열 번 이루면 승진 가점도 붙어요. 안 골라도 괜찮아요.</p></div>`;}
+function goalEnd(G){if(!G||!G.gl||G.gl.t!==G.turn||!G.gl.k||G.gl.d!==undefined)return;const ok=GOAL[G.gl.k][2](G);G.gl.d=ok?1:0;if(ok){G.p=clamp(G.p+2);G.r=clamp(G.r+1);G.gln=(G.gln||0)+1;if(G.gln%10===0){G.gajum+=.5;G.gl.g=1;}}}
+const goalRes=G=>G.gl&&G.gl.d!==undefined&&G.gl.t===G.turn-1?`<div class="card"><span class="eyebrow">반기 목표</span><h3>${GOAL[G.gl.k][0]} · ${G.gl.d?"이뤘어요":"못 이뤘어요"}</h3><p class="small">${G.gl.d?`성과 +2, 신뢰 +1을 받았어요. 지금까지 ${G.gln}번 이뤘어요.${G.gl.g?" 승진 가점 0.5도 붙었어요.":""}`:"다음 반기에 다시 골라 보세요."}</p></div>`:"";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-desk],[data-goal]");if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.goal){const G=CR.get();G.gl={t:G.turn,k:b.dataset.goal,b:[G.p,G.k,G.h,G.r]};save();renderCareer();return;}open(b.dataset.desk);},true);
+return {open,close,homeHTML,jobHTML,goalHTML,goalEnd,goalRes,_g:()=>g,_gen:(s,n=400)=>{R=rng(s);const o=[];for(let i=0;i<n;i++){const k=one(POOL.flat()),D={};for(const q in DIR)if(ch(.4))D[q]=1;const d=DOC[k](D);d.k=k;d.D=D;o.push(d);}return o;},_act:act,_next:next,_cut:cutPick};
+})();
+{const n0=CR.nextStep;CR.nextStep=()=>{const G=CR.get();if(G&&(G.qi+1>=G.queue.length||G.flags.quit))DESK.goalEnd(G);return n0();};
+const d0=diary;diary=G=>{const h=d0(G);if(G.phase==="ev"&&!(window.UI&&UI.travelling&&UI.travelling(G)))return h+DESK.goalHTML(G);if(G.phase==="evres")return h+DESK.goalHTML(G)+DESK.jobHTML(G);if(G.phase==="settle")return DESK.goalRes(G)+h;return h;};}
 
 boot();
 
