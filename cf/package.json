@@ -1,0 +1,1 @@
+{ "name": "gongjikroad-sejong", "private": true, "type": "module", "engines": { "node": ">=22" }, "scripts": { "build": "node build.mjs", "deploy": "node build.mjs && wrangler deploy --keep-vars" }, "dependencies": { "wrangler": "4.177.0", "three": "0.160.0" } }
