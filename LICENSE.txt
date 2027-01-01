@@ -1,0 +1,20 @@
+공직로드 세종
+© 2027 공직로드 세종 (GitHub: railpolice5555-wq). All rights reserved.
+
+허락 없이 할 수 있는 것
+- 이 사이트에서 게임을 하는 것
+- 게임 화면을 캡처하거나 영상으로 찍어 소개하는 것 (게임 이름과 주소를 함께 적어 주세요)
+
+허락이 필요한 것
+- 게임 파일을 복사해 다른 곳에 올리는 것
+- 고쳐서 다시 배포하는 것
+- 팔거나 광고를 붙여 수익을 내는 것
+
+위 조건은 아래 외부 자료에는 적용되지 않습니다. 각 자료의 조건을 따릅니다.
+- 지도 자료: © OpenStreetMap 기여자, ODbL 1.0 (https://www.openstreetmap.org/copyright)
+- 위성 영상: Copernicus Sentinel-2 자료를 고쳐서 썼습니다
+- 건물 사진(r 폴더): Wikimedia Commons, 사진마다 만든이와 이용 조건을 게임 안에 적었습니다 (CC0, CC BY, CC BY-SA)
+- three.js r160 (t3 폴더): © 2010-2023 Three.js Authors, MIT License
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+정부와 세종특별자치시와 관계없는 개인 제작물이며, AI 도구를 써서 만들었습니다.
